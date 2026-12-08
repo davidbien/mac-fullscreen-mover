@@ -117,15 +117,38 @@ func moveFocusedWindow(step: Int) {
         return
     }
 
+    // Full screen: every step must wait for macOS's Space transition to really finish. AX reports the
+    // final frame as soon as an animation *starts*, so acting on frame changes alone moves the window
+    // mid-transition and leaves the half-built full-screen Space behind as a ghost window.
     busy = true
     workQueue.async {
-        defer { DispatchQueue.main.async { busy = false } }
+        defer { DispatchQueue.main.async { busy = false } }   // only after full screen is back and settled
+        let t0 = Date()
+        func log(_ s: String) { NSLog("FullscreenMover +%.2fs %@", Date().timeIntervalSince(t0), s) }
+
+        // 1. Exit full screen and wait for the window to land back on its desktop Space.
         setFullScreen(w, false)
-        waitUntil(timeout: 3) { !isFullScreen(w) }
+        waitUntil(timeout: 5) { !isFullScreen(w) }
+        usleep(900_000)                                          // the exit animation itself (~0.7s)
+        waitUntil(timeout: 3) { axFrame(w).map { $0 != source.full } ?? true }
         waitForStableFrame(w)
+        usleep(300_000)
+        log("exited full screen: \(String(describing: axFrame(w)))")
+
+        // 2. Move it onto the target display and confirm it arrived.
         axSetFrame(w, target.visible)
-        usleep(150_000)
+        waitUntil(timeout: 2) {
+            guard let f = axFrame(w) else { return false }
+            return screens[indexOfScreen(for: f, in: screens)].full == target.full
+        }
+        usleep(300_000)
+        log("moved: \(String(describing: axFrame(w)))")
+
+        // 3. Re-enter full screen on the new display and wait until that transition is done too.
         setFullScreen(w, true)
+        waitUntil(timeout: 5) { isFullScreen(w) }
+        usleep(1_000_000)
+        log("re-entered full screen: \(String(describing: axFrame(w)))")
     }
 }
 

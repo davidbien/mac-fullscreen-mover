@@ -19,5 +19,10 @@ cat > $APP/Contents/Info.plist <<PLIST
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-codesign --force --sign - $APP
+# Sign with a real certificate when there is one: its signature stays stable across rebuilds, so
+# macOS keeps the Accessibility permission. Override with SIGN_IDENTITY=...; "-" means ad hoc.
+IDENTITY=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development|Developer ID Application/ {print $2; exit}')}
+IDENTITY=${IDENTITY:--}
+codesign --force --sign "$IDENTITY" $APP
+[[ $IDENTITY == - ]] && echo "Signed ad hoc: re-grant Accessibility after each rebuild (see README)."
 echo "Built $PWD/$APP"

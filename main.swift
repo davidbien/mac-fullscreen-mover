@@ -8,6 +8,7 @@
 import ApplicationServices
 import Carbon.HIToolbox
 import Cocoa
+import ServiceManagement
 
 // MARK: - Accessibility helpers
 
@@ -183,21 +184,43 @@ func promptForAccess() {
 
 // MARK: - App
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var item: NSStatusItem!
+    var loginItem: NSMenuItem!
 
     func applicationDidFinishLaunching(_ n: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.2.swap", accessibilityDescription: "Fullscreen Mover")
         let menu = NSMenu()
+        menu.delegate = self
         menu.addItem(withTitle: "⌃⌥⌘→  Move window to next display", action: nil, keyEquivalent: "")
         menu.addItem(withTitle: "⌃⌥⌘←  Move window to previous display", action: nil, keyEquivalent: "")
+        menu.addItem(.separator())
+        loginItem = menu.addItem(withTitle: "Launch at Login", action: #selector(toggleLaunchAtLogin(_:)), keyEquivalent: "")
+        loginItem.target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Fullscreen Mover", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
 
         registerHotKeys()
         if !AXIsProcessTrusted() { promptForAccess() }
+    }
+
+    // MARK: Launch at Login (SMAppService: the app itself is the login item, no helper needed)
+
+    func menuWillOpen(_ menu: NSMenu) {
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    @objc func toggleLaunchAtLogin(_ sender: NSMenuItem) {
+        let svc = SMAppService.mainApp
+        do {
+            if svc.status == .enabled { try svc.unregister() } else { try svc.register() }
+        } catch {
+            NSLog("FullscreenMover: launch-at-login change failed: \(error)")
+        }
+        if svc.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        sender.state = svc.status == .enabled ? .on : .off
     }
 }
 

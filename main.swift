@@ -191,6 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.2.swap", accessibilityDescription: "Fullscreen Mover")
+        item.button?.toolTip = "Fullscreen Mover\n⌃⌥⌘→  next display\n⌃⌥⌘←  previous display"
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(withTitle: "⌃⌥⌘→  Move window to next display", action: nil, keyEquivalent: "")

@@ -20,3 +20,7 @@ The app needs **Accessibility** permission (System Settings → Privacy & Securi
 The app runs in the background with no Dock icon. Its only UI is an icon in the menu bar (two overlapping rectangles), which has the hotkey list, **Launch at Login**, and **Quit**.
 
 `build.sh` signs with your Apple Development or Developer ID certificate when it finds one, so the Accessibility permission survives rebuilds. With no certificate it signs ad hoc. Set `SIGN_IDENTITY` to choose one.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
